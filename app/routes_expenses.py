@@ -1,4 +1,5 @@
-from decimal import Decimal, InvalidOperation
+import re
+from decimal import Decimal
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
@@ -13,13 +14,10 @@ router = APIRouter()
 
 
 def _format_expense_amount(raw_amount):
-    if isinstance(raw_amount, bool) or raw_amount is None:
+    if not isinstance(raw_amount, str) or not re.fullmatch(r"[0-9]+\.[0-9]{2}", raw_amount):
         raise ValueError("amount")
-    try:
-        amount = Decimal(str(raw_amount).strip().replace("Rs", "").replace("₹", ""))
-    except InvalidOperation as error:
-        raise ValueError("amount") from error
-    if not amount.is_finite() or amount <= Decimal("0.005"):
+    amount = Decimal(raw_amount)
+    if amount <= 0:
         raise ValueError("amount")
     return f"{amount:.2f}"
 

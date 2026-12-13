@@ -22,7 +22,10 @@ def test_stores_an_expense(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(
     "amount",
-    ["not-money", "NaN", "Infinity", -1, 0, None, True, "0.0049", "0.005"],
+    [
+        "not-money", "NaN", "Infinity", -1, 0, None, True, "0.00", "0.0049", "0.005",
+        "0.0051", "10.999", "10.9", "10", "-10.00", 10.99,
+    ],
 )
 def test_rejects_invalid_expense_amounts(tmp_path, monkeypatch, amount):
     monkeypatch.setenv("SPLITBILL_DB", os.path.join(tmp_path, "test.db"))
@@ -54,14 +57,14 @@ def test_rejects_unknown_payer_and_missing_group(tmp_path, monkeypatch):
     assert client.get("/groups/99999/summary").status_code == 404
 
 
-def test_accepts_positive_amount_that_rounds_to_one_paisa(tmp_path, monkeypatch):
+def test_accepts_exactly_one_paisa(tmp_path, monkeypatch):
     monkeypatch.setenv("SPLITBILL_DB", os.path.join(tmp_path, "test.db"))
     client = TestClient(create_app())
     created = client.post("/groups", json={"name": "Trip", "participants": ["Asha", "Dev"]})
     group_id = created.json()["id"]
     response = client.post(
         f"/groups/{group_id}/expenses",
-        json={"payer": "Asha", "amount": "0.0051", "description": "snack"},
+        json={"payer": "Asha", "amount": "0.01", "description": "snack"},
     )
     assert response.status_code == 201
     assert response.json()["amount"] == "0.01"
