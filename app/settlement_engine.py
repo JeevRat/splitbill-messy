@@ -19,7 +19,7 @@ def balances_for(expenses, members):
             shares = [base + (1 if index < remainder else 0)
                       for index in range(count)]
 
-        for person, share in zip(participants, shares):
+        for person, share in zip(participants, shares, strict=True):
             balances[person] -= share
     return balances
 
