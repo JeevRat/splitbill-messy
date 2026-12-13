@@ -94,3 +94,27 @@ def test_settlement_walks_the_group_in_listed_order(tmp_path, monkeypatch):
         {"from": "Dev", "to": "Kabir", "amount": "50.00"},
         {"from": "Rhea", "to": "Kabir", "amount": "150.00"},
     ]
+
+
+def test_leftover_rupees_go_to_lowest_prior_count_then_expense_order(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    group_id = _group(client, ["Payer", "C", "B", "A"])
+    participants = ["C", "B", "A"]
+    _expense(client, group_id, "Payer", "5.00", participants)
+    _expense(client, group_id, "Payer", "5.00", participants)
+    assert _transfers(client, group_id) == [
+        {"from": "C", "to": "Payer", "amount": "4.00"},
+        {"from": "B", "to": "Payer", "amount": "3.00"},
+        {"from": "A", "to": "Payer", "amount": "3.00"},
+    ]
+
+
+def test_sub_rupee_remainder_does_not_change_leftover_counts(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    group_id = _group(client, ["Payer", "C", "B"])
+    _expense(client, group_id, "Payer", "0.50", ["C", "B"])
+    _expense(client, group_id, "Payer", "5.00", ["C", "B"])
+    assert _transfers(client, group_id) == [
+        {"from": "C", "to": "Payer", "amount": "3.50"},
+        {"from": "B", "to": "Payer", "amount": "2.00"},
+    ]
